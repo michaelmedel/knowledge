@@ -44,7 +44,14 @@ async function readJsonBody(request: IncomingMessage): Promise<unknown> {
 function applyCors(request: IncomingMessage, response: ServerResponse): boolean {
   const origin = request.headers.origin;
   if (!origin) return true;
-  if (!allowedOrigins.has(origin)) return false;
+  let originUrl: URL;
+  try {
+    originUrl = new URL(origin);
+  } catch {
+    return false;
+  }
+  const isVercelOrigin = originUrl.protocol === 'https:' && originUrl.hostname.endsWith('.vercel.app');
+  if (!allowedOrigins.has(origin) && !isVercelOrigin) return false;
 
   response.setHeader('Access-Control-Allow-Origin', origin);
   response.setHeader('Vary', 'Origin');
