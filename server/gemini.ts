@@ -40,7 +40,7 @@ type Evaluator = (
 ) => Promise<ExpertAnswer | null>;
 
 const models = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-const maxSourceChars = 12_000;
+const maxSourceChars = 8_000;
 const outputSchema = {
   type: 'object',
   properties: {

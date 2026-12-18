@@ -23,6 +23,9 @@ export function VerifiedReply({ answer }: { answer: ExpertAnswer }) {
   const paraphrase = answer.answer.replace(/[.!?]+$/, '');
   const sourceLabel = `Original source${date ? ` · ${date}` : ''}`;
   const complete = answer.completeAnswer;
+  const disclosureLabel = complete?.format === 'recipe'
+    ? (detailsOpen ? 'Hide full recipe' : 'View full recipe')
+    : (detailsOpen ? 'Hide complete answer' : 'View complete answer');
 
   const toggleSourceSaved = () => {
     Haptics.selectionAsync();
@@ -80,12 +83,12 @@ export function VerifiedReply({ answer }: { answer: ExpertAnswer }) {
           style={styles.disclosure}
           onPress={() => setDetailsOpen((open) => !open)}
           accessibilityRole="button"
-          accessibilityLabel={detailsOpen ? 'Hide complete answer' : 'Show complete answer'}
+          accessibilityLabel={disclosureLabel}
         >
-          <Text style={styles.disclosureText}>
-            {detailsOpen ? 'Hide complete answer' : 'Show complete answer'}
-          </Text>
-          <Ionicons name={detailsOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.accent} />
+          <Text style={styles.disclosureText}>{disclosureLabel}</Text>
+          <View style={styles.disclosureIcon}>
+            <Ionicons name={detailsOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.accent} />
+          </View>
         </Pressable>
       ) : null}
       {detailsOpen ? (
@@ -118,14 +121,21 @@ const styles = StyleSheet.create({
   sourceLink: { color: colors.accent },
   saveButton: { padding: 4, marginTop: 3 },
   disclosure: {
-    alignSelf: 'flex-start',
+    alignSelf: 'stretch',
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    marginTop: spacing.sm,
-    paddingVertical: spacing.xs,
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.accent,
+    borderRadius: 12,
+    backgroundColor: colors.accentSoft,
   },
-  disclosureText: { color: colors.accent, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  disclosureText: { color: colors.accent, fontSize: 15, lineHeight: 21, fontWeight: '700' },
+  disclosureIcon: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.background },
   details: { marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   detailSection: { marginBottom: spacing.sm },
   detailTitle: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700', marginBottom: 4 },

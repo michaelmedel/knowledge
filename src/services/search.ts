@@ -56,6 +56,18 @@ function isSearchResponse(value: unknown): value is SearchResponse {
     && (response.answer === null || isExpertAnswer(response.answer));
 }
 
+export async function warmSearchService(): Promise<void> {
+  if (!API_BASE_URL) return;
+  try {
+    await fetch(`${API_BASE_URL}/health`, {
+      method: 'GET',
+      signal: AbortSignal.timeout(8_000),
+    });
+  } catch {
+    // Warming is opportunistic; the submitted query reports provider errors normally.
+  }
+}
+
 export async function searchSources(query: string, signal?: AbortSignal, context?: string): Promise<SearchResponse> {
   const normalizedQuery = query.trim();
   if (normalizedQuery.length < 3) {

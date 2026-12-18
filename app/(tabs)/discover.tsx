@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ConversationTurn } from '../../src/components/ConversationTurn';
-import { searchSources } from '../../src/services/search';
+import { searchSources, warmSearchService } from '../../src/services/search';
 import { useKnowledge } from '../../src/store';
 import { ChatMessage } from '../../src/types';
 import { colors, spacing, typography } from '../../src/theme';
@@ -95,6 +95,10 @@ export default function ChatScreen() {
     const { conversationId, assistantMessageId } = addQuestion(query, context);
     await completeSearch(query, conversationId, assistantMessageId, context);
   }, [addQuestion, completeSearch, conversation?.messages]);
+
+  useEffect(() => {
+    void warmSearchService();
+  }, []);
 
   useEffect(() => {
     if (!routeQuery || routeQuery === handledRouteQuery.current) return;
