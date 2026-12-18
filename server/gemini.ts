@@ -41,6 +41,15 @@ type Evaluator = (
 
 const models = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 const maxSourceChars = 8_000;
+let quotaBlockedUntil = 0;
+
+export function isGeminiQuotaBlocked(): boolean {
+  return Date.now() < quotaBlockedUntil;
+}
+
+export function getGeminiQuotaRetryMinutes(): number {
+  return Math.max(1, Math.ceil((quotaBlockedUntil - Date.now()) / 60_000));
+}
 const outputSchema = {
   type: 'object',
   properties: {
@@ -336,6 +345,10 @@ function getErrorStatus(error: unknown): number | undefined {
   if (!isRecord(error)) return undefined;
   if (typeof error.status === 'number') return error.status;
   if (typeof error.statusCode === 'number') return error.statusCode;
+  if (typeof error.message === 'string') {
+    const match = error.message.match(/"code":\s*(429|401|403|503|504)\b/);
+    if (match) return Number(match[1]);
+  }
   return undefined;
 }
 
@@ -399,6 +412,10 @@ async function requestSelection(
     } catch (error) {
       lastError = error;
       const statusCode = getErrorStatus(error);
+      if (statusCode === 429) {
+        quotaBlockedUntil = Date.now() + 15 * 60 * 1000;
+        throw new GeminiProviderError('Gemini daily quota reached. Try again after the quota resets.', 429);
+      }
       if (statusCode === 401 || statusCode === 403) {
         throw new GeminiProviderError('Gemini API authentication failed. Check GEMINI_API_KEY on the server.', 503);
       }

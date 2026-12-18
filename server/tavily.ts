@@ -3,6 +3,8 @@ import {
   evaluateExpertSources,
   type ExpertSourceCandidate,
   type ExpertSourceEvaluator,
+  isGeminiQuotaBlocked,
+  GeminiProviderError,
 } from './gemini';
 
 type TavilySearchResult = {
@@ -414,6 +416,10 @@ export async function searchTavily(
 
   const inFlight = inFlightSearches.get(key);
   if (inFlight) return inFlight.then((response) => ({ ...response, query }));
+
+  if (isGeminiQuotaBlocked()) {
+    throw new GeminiProviderError('Gemini daily quota reached. Try again after the quota resets.', 429);
+  }
 
   const cachedDocuments = getContextDocuments(context);
   const reusedAnswer = await evaluateDocuments(
