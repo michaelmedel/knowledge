@@ -354,7 +354,7 @@ async function requestSelection(
 ): Promise<ExpertSelection> {
   const client = new GoogleGenAI({ apiKey });
   let lastError: unknown;
-  for (const model of models) {
+  for (const model of models.slice(0, 2)) {
     try {
       const response = await client.models.generateContent({
         model,
@@ -381,7 +381,7 @@ async function requestSelection(
           responseMimeType: 'application/json',
           responseSchema: outputSchema,
           httpOptions: {
-            timeout: 30_000,
+            timeout: 20_000,
             retryOptions: { attempts: 1 },
           },
         },

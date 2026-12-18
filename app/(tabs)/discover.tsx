@@ -48,9 +48,20 @@ export default function ChatScreen() {
       state: 'loading',
       expertAnswer: undefined,
     });
+    const stages = [
+      setTimeout(() => updateAssistantMessage(conversationId, messageId, {
+        text: 'Checking original source material…',
+        state: 'loading',
+      }), 3_000),
+      setTimeout(() => updateAssistantMessage(conversationId, messageId, {
+        text: 'Comparing expertise and practical guidance…',
+        state: 'loading',
+      }), 10_000),
+    ];
 
     try {
       const response = await searchSources(query, undefined, context);
+      stages.forEach(clearTimeout);
       updateAssistantMessage(conversationId, messageId, {
         text: response.answer
           ? ''
@@ -59,6 +70,7 @@ export default function ChatScreen() {
         expertAnswer: response.answer ?? undefined,
       });
     } catch (error) {
+      stages.forEach(clearTimeout);
       updateAssistantMessage(conversationId, messageId, {
         text: error instanceof Error ? error.message : 'Search failed. Please try again.',
         state: 'error',

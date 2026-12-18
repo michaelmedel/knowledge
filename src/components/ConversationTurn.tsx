@@ -24,7 +24,7 @@ export function ConversationTurn({ message, onRetry }: Props) {
       {message.state === 'loading' ? (
         <View style={styles.loading}>
           <ActivityIndicator size="small" color={colors.accent} />
-          <Text style={styles.loadingText}>Comparing relevant expert sources…</Text>
+          <Text style={styles.loadingText}>{message.text || 'Finding the most relevant expert…'}</Text>
         </View>
       ) : null}
       {message.state !== 'loading' && message.expertAnswer ? (

@@ -128,7 +128,10 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
       sendJson(response, error.statusCode, { error: error.message });
       return;
     }
-    console.error('Unexpected search endpoint error.');
+    const detail = error instanceof Error
+      ? `${error.name}:${error.message}`
+      : 'UnknownError';
+    console.error(`Unexpected search endpoint error: ${detail}`);
     sendJson(response, 500, { error: 'An unexpected search error occurred.' });
   }
 }

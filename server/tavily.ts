@@ -396,31 +396,6 @@ async function performSearch(
     answer = await evaluateDocuments(query, context, documents, geminiApiKey, evaluate);
   }
 
-  if (!answer) {
-    const fallbackPayload = await postTavily('search', {
-      api_key: tavilyApiKey,
-      query: `${effectiveQuestion} professional chef cookbook author experienced practitioner original recipe interview`,
-      search_depth: 'basic',
-      topic: 'general',
-      max_results: MAX_SEARCH_RESULTS,
-      chunks_per_source: 3,
-      include_answer: false,
-      include_raw_content: false,
-      include_published_date: true,
-    });
-    const fallbackCandidates = getResultCandidates(fallbackPayload)
-      .filter((candidate) => !candidates.some((existing) => existing.url === candidate.url));
-    if (fallbackCandidates.length) {
-      const fallbackDocuments = await extractCandidates(
-        fallbackCandidates.slice(0, MAX_EXTRACT_URLS),
-        tavilyApiKey,
-        effectiveQuestion,
-      );
-      documents = [...documents, ...fallbackDocuments];
-      answer = await evaluateDocuments(query, context, documents, geminiApiKey, evaluate);
-    }
-  }
-
   const response = makeResponse(query, answer);
   if (answer) rememberQuery(normalizeQuery(effectiveQuestion), documents, response);
   return response;
