@@ -144,8 +144,9 @@ const server = createServer((request, response) => {
   void handleRequest(request, response);
 });
 
-server.listen(port, process.env.HOST ?? '127.0.0.1', () => {
-  console.log(`Search API listening on http://${process.env.HOST ?? '127.0.0.1'}:${port}`);
+const host = process.env.HOST ?? (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
+server.listen(port, host, () => {
+  console.log(`Search API listening on http://${host}:${port}`);
   if (!process.env.TAVILY_API_KEY) {
     console.warn('TAVILY_API_KEY is not set; search requests will return 503.');
   }

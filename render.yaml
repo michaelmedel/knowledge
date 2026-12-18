@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: knowledge-api
+    runtime: node
+    plan: free
+    repo: https://github.com/michaelmedel/knowledge
+    branch: main
+    buildCommand: npm ci && npm run build:server
+    startCommand: npm run start:server
+    healthCheckPath: /health
+    envVars:
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: http://localhost:8081,http://127.0.0.1:8081

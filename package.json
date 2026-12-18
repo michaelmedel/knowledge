@@ -31,6 +31,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "build:server": "tsc --project tsconfig.server.json",
+    "start:server": "node .server-build/server/index.js",
     "server": "npm run build:server && node --env-file-if-exists=.env .server-build/server/index.js",
     "test:server": "npm run build:server && node --test server/*.test.cjs"
   },
