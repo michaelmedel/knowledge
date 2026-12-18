@@ -1,0 +1,83 @@
+export type ExpertCredential = {
+  label: string;
+  detail: string;
+};
+
+export type Source = {
+  title: string;
+  publisher: string;
+  date?: string;
+  url: string;
+  type: 'book' | 'interview' | 'publication' | 'speech';
+};
+
+export type Expert = {
+  id: string;
+  name: string;
+  field: string;
+  role: string;
+  avatar: string;
+  bio: string;
+  credentials: ExpertCredential[];
+  areas: string[];
+  publishedWorks: Source[];
+  interviews: Source[];
+  questions: string[];
+};
+
+export type ExpertAnswer = {
+  id: string;
+  person: string;
+  profession: string;
+  answer: string;
+  answerType: 'quotation' | 'paraphrase';
+  completeAnswer?: {
+    format: 'recipe' | 'instructions' | 'explanation' | 'recommendation' | 'experience' | 'general';
+    summary: string;
+    ingredients: Array<{ text: string; evidence: string }>;
+    instructions: Array<{ text: string; evidence: string }>;
+    tips: Array<{ text: string; evidence: string }>;
+    cautions: Array<{ text: string; evidence: string }>;
+    timing: Array<{ text: string; evidence: string }>;
+    missingInformation: string[];
+  };
+  source: {
+    title: string;
+    publisher: string;
+    url: string;
+    publishedDate: string | null;
+  };
+};
+
+export type SearchResponse = {
+  query: string;
+  provider: 'Tavily';
+  answer: ExpertAnswer | null;
+};
+
+export type SavedItem = {
+  id: string;
+  kind: 'search-result' | 'profile';
+  title: string;
+  subtitle: string;
+  sourceUrl?: string;
+  expertId?: string;
+};
+
+export type ChatMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  state?: 'loading' | 'complete' | 'error';
+  query?: string;
+  context?: string;
+  expertAnswer?: ExpertAnswer;
+};
+
+export type Conversation = {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  saved: boolean;
+  updatedAt: number;
+};

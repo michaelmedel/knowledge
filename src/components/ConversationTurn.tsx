@@ -1,0 +1,69 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ChatMessage } from '../types';
+import { colors, spacing, typography } from '../theme';
+import { VerifiedReply } from './VerifiedReply';
+
+type Props = {
+  message: ChatMessage;
+  onRetry?: (query: string, messageId: string) => void;
+};
+
+export function ConversationTurn({ message, onRetry }: Props) {
+  if (message.role === 'user') {
+    return (
+      <View style={styles.userRow}>
+        <Text style={styles.userText}>{message.text}</Text>
+      </View>
+    );
+  }
+
+  const retryQuery = message.query;
+
+  return (
+    <View style={styles.assistantRow}>
+      {message.state === 'loading' ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={styles.loadingText}>Comparing relevant expert sources…</Text>
+        </View>
+      ) : null}
+      {message.state !== 'loading' && message.expertAnswer ? (
+        <VerifiedReply answer={message.expertAnswer} />
+      ) : null}
+      {message.state !== 'loading' && !message.expertAnswer && message.text ? (
+        <Text style={[styles.assistantText, message.state === 'error' && styles.errorText]}>
+          {message.text}
+        </Text>
+      ) : null}
+      {message.state === 'error' && retryQuery && onRetry ? (
+        <Pressable
+          style={styles.retry}
+          onPress={() => onRetry(retryQuery, message.id)}
+          accessibilityRole="button"
+        >
+          <Text style={styles.retryText}>Try again</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  userRow: {
+    alignSelf: 'flex-end',
+    maxWidth: '90%',
+    marginVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+  },
+  userText: { ...typography.body, color: colors.text },
+  assistantRow: { width: '100%', marginVertical: spacing.md },
+  assistantText: { ...typography.body, color: colors.text },
+  errorText: { color: colors.muted },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: spacing.sm },
+  loadingText: { ...typography.small, color: colors.muted },
+  retry: { alignSelf: 'flex-start', marginTop: spacing.xs, paddingVertical: spacing.xs },
+  retryText: { ...typography.small, color: colors.accent },
+});

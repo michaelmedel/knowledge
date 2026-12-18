@@ -1,0 +1,309 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  type ScrollViewInstance,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ConversationTurn } from '../../src/components/ConversationTurn';
+import { searchSources } from '../../src/services/search';
+import { useKnowledge } from '../../src/store';
+import { ChatMessage } from '../../src/types';
+import { colors, spacing, typography } from '../../src/theme';
+
+export default function ChatScreen() {
+  const { q } = useLocalSearchParams<{ q?: string | string[] }>();
+  const routeQuery = Array.isArray(q) ? q[0] : q;
+  const {
+    conversations,
+    activeConversationId,
+    addQuestion,
+    startNewConversation,
+    updateAssistantMessage,
+    setConversationSaved,
+  } = useKnowledge();
+  const [draft, setDraft] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [inputError, setInputError] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
+  const handledRouteQuery = useRef<string | null>(null);
+
+  const conversation = conversations.find((item) => item.id === activeConversationId);
+  const messages = conversation?.messages ?? [];
+
+  const completeSearch = useCallback(async (query: string, conversationId: string, messageId: string, context?: string) => {
+    updateAssistantMessage(conversationId, messageId, {
+      text: 'Finding the most relevant expert…',
+      state: 'loading',
+      expertAnswer: undefined,
+    });
+
+    try {
+      const response = await searchSources(query, undefined, context);
+      updateAssistantMessage(conversationId, messageId, {
+        text: response.answer
+          ? ''
+          : 'I couldn’t find a reliable expert source that answers this question. Try rephrasing it or asking about a specific part.',
+        state: 'complete',
+        expertAnswer: response.answer ?? undefined,
+      });
+    } catch (error) {
+      updateAssistantMessage(conversationId, messageId, {
+        text: error instanceof Error ? error.message : 'Search failed. Please try again.',
+        state: 'error',
+        expertAnswer: undefined,
+      });
+    }
+  }, [updateAssistantMessage]);
+
+  const submit = useCallback(async (value: string) => {
+    const query = value.trim();
+    if (query.length < 3) {
+      setInputError('Enter at least 3 characters.');
+      return;
+    }
+
+    setInputError('');
+    setDraft('');
+    Keyboard.dismiss();
+    const context = conversation?.messages
+      .slice(-6)
+      .map((message) => {
+        if (message.role === 'user') return `User: ${message.text}`;
+        if (message.expertAnswer) {
+          const attribution = `${message.expertAnswer.person}, ${message.expertAnswer.profession}`;
+          const account = message.expertAnswer.answerType === 'quotation'
+            ? `said "${message.expertAnswer.answer}"`
+            : `explains that ${message.expertAnswer.answer}`;
+          return `Assistant: ${attribution} ${account} Source: ${message.expertAnswer.source.url}`;
+        }
+        return `Assistant: ${message.text}`;
+      })
+      .join('\n')
+      .slice(-1_500);
+    const { conversationId, assistantMessageId } = addQuestion(query, context);
+    await completeSearch(query, conversationId, assistantMessageId, context);
+  }, [addQuestion, completeSearch, conversation?.messages]);
+
+  useEffect(() => {
+    if (!routeQuery || routeQuery === handledRouteQuery.current) return;
+    handledRouteQuery.current = routeQuery;
+    setDraft(routeQuery);
+    void submit(routeQuery);
+  }, [routeQuery, submit]);
+
+  const retryMessage = useCallback((query: string, messageId: string) => {
+    if (!activeConversationId) return;
+    const message = conversations
+      .find((item) => item.id === activeConversationId)
+      ?.messages.find((item) => item.id === messageId);
+    void completeSearch(query, activeConversationId, messageId, message?.context);
+  }, [activeConversationId, completeSearch, conversations]);
+
+  const renderMessage = useCallback((message: ChatMessage) => (
+    <ConversationTurn key={message.id} message={message} onRetry={retryMessage} />
+  ), [retryMessage]);
+
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <View style={styles.header}>
+          <View style={styles.headerInner}>
+            <View style={styles.actions}>
+              <Pressable
+                style={styles.iconButton}
+                onPress={() => {
+                  startNewConversation();
+                  setDraft('');
+                  setInputError('');
+                }}
+                accessibilityLabel="New conversation"
+                hitSlop={6}
+              >
+                <Ionicons name="create-outline" size={20} color={colors.muted} />
+              </Pressable>
+              <Pressable
+                style={styles.iconButton}
+                onPress={() => setMenuOpen(true)}
+                accessibilityLabel="Open menu"
+                hitSlop={6}
+              >
+                <Ionicons name="ellipsis-horizontal" size={21} color={colors.muted} />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+
+        <ScrollView
+          ref={scrollRef}
+          style={styles.thread}
+          contentContainerStyle={[styles.threadContent, messages.length === 0 && styles.emptyThread]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+        >
+          <View style={styles.conversationColumn}>
+            {messages.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyTitle}>What’s on your mind?</Text>
+                <Text style={styles.emptyCopy}>Ask a question to find guidance from people who know the subject.</Text>
+              </View>
+            ) : messages.map(renderMessage)}
+          </View>
+        </ScrollView>
+
+        <View style={styles.composerArea}>
+          <View style={styles.composerColumn}>
+            {inputError ? <Text style={styles.inputError}>{inputError}</Text> : null}
+            <View style={[styles.composer, focused && styles.composerFocused]}>
+              <TextInput
+                value={draft}
+                onChangeText={(text) => {
+                  setDraft(text);
+                  if (inputError) setInputError('');
+                }}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                onSubmitEditing={() => void submit(draft)}
+                placeholder="Message..."
+                placeholderTextColor={colors.muted}
+                style={styles.input}
+                multiline
+                maxLength={500}
+                returnKeyType="send"
+                blurOnSubmit={false}
+                accessibilityLabel="Ask a question"
+              />
+              <Pressable
+                style={[styles.sendButton, draft.trim().length < 3 && styles.sendDisabled]}
+                onPress={() => void submit(draft)}
+                disabled={draft.trim().length < 3}
+                accessibilityLabel="Send question"
+              >
+                <Ionicons name="arrow-up" size={17} color={colors.background} />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+
+      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={closeMenu}>
+        <View style={styles.modalRoot}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeMenu} accessibilityLabel="Close menu" />
+          <View style={styles.menu}>
+            {conversation ? (
+              <Pressable
+                style={styles.menuItem}
+                onPress={() => {
+                  setConversationSaved(conversation.id, !conversation.saved);
+                  closeMenu();
+                }}
+              >
+                <Ionicons name={conversation.saved ? 'bookmark' : 'bookmark-outline'} size={17} color={colors.muted} />
+                <Text style={styles.menuText}>{conversation.saved ? 'Unsave conversation' : 'Save conversation'}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => {
+                closeMenu();
+                router.navigate('/(tabs)/saved');
+              }}
+            >
+              <Ionicons name="bookmark-outline" size={17} color={colors.muted} />
+              <Text style={styles.menuText}>Saved</Text>
+            </Pressable>
+            <Pressable
+              style={styles.menuItem}
+              onPress={() => {
+                closeMenu();
+                router.navigate('/(tabs)/profile');
+              }}
+            >
+              <Ionicons name="settings-outline" size={17} color={colors.muted} />
+              <Text style={styles.menuText}>Settings</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  header: { height: 42, justifyContent: 'center' },
+  headerInner: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  thread: { flex: 1, width: '100%' },
+  threadContent: { flexGrow: 1, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
+  conversationColumn: { width: '100%', maxWidth: 680, alignSelf: 'center', flexGrow: 1 },
+  emptyThread: { justifyContent: 'center' },
+  emptyState: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.xl },
+  emptyTitle: { ...typography.section, color: colors.text, fontWeight: '500', textAlign: 'center' },
+  emptyCopy: { ...typography.small, color: colors.muted, textAlign: 'center', marginTop: spacing.xs, maxWidth: 280 },
+  composerArea: { width: '100%', paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
+  composerColumn: { width: '100%', maxWidth: 680, alignSelf: 'center' },
+  inputError: { ...typography.small, color: colors.amber, marginHorizontal: spacing.sm, marginBottom: spacing.xs },
+  composer: {
+    minHeight: 52,
+    maxHeight: 142,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingLeft: spacing.md,
+    paddingRight: 6,
+    paddingVertical: 6,
+  },
+  composerFocused: { backgroundColor: colors.accentSoft },
+  input: {
+    ...typography.body,
+    flex: 1,
+    minHeight: 38,
+    maxHeight: 124,
+    paddingTop: 8,
+    paddingBottom: 8,
+    color: colors.text,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    outlineWidth: 0,
+  },
+  sendButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, borderRadius: 15, marginLeft: spacing.sm },
+  sendDisabled: { opacity: 0.35 },
+  modalRoot: { flex: 1, backgroundColor: 'rgba(0,0,0,0.28)', alignItems: 'flex-end' },
+  menu: {
+    width: 220,
+    marginTop: 54,
+    marginRight: spacing.md,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  menuItem: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
+  menuText: { ...typography.small, color: colors.text },
+});
