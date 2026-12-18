@@ -36,6 +36,9 @@ test('accepts a practical paraphrase only when expert identity, expertise, and e
   assert.equal(answer.answerType, 'paraphrase');
   assert.equal(answer.answer, 'Start the bones in cold water, bring the pot slowly to a gentle simmer, and avoid a rolling boil.');
   assert.equal(answer.source.url, candidate.url);
+  assert.equal(answer.sourceDocument.title, candidate.title);
+  assert.match(answer.sourceDocument.content, /Start chicken bones/);
+  assert.equal(answer.sourceDocument.truncated, false);
 });
 
 test('rejects fabricated credentials and answer evidence absent from the source', () => {

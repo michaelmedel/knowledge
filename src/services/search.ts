@@ -30,18 +30,30 @@ function isExpertAnswer(value: unknown): value is ExpertAnswer {
     return false;
   }
 
-  if (answer.completeAnswer === undefined) return true;
-  const complete = answer.completeAnswer;
-  if (!complete || typeof complete !== 'object') return false;
-  if (!['recipe', 'instructions', 'explanation', 'recommendation', 'experience', 'general'].includes(complete.format)
-    || typeof complete.summary !== 'string'
-    || !Array.isArray(complete.missingInformation)
-    || !complete.missingInformation.every((item) => typeof item === 'string')) {
-    return false;
+  if (answer.completeAnswer !== undefined) {
+    const complete = answer.completeAnswer;
+    if (!complete || typeof complete !== 'object') return false;
+    if (!['recipe', 'instructions', 'explanation', 'recommendation', 'experience', 'general'].includes(complete.format)
+      || typeof complete.summary !== 'string'
+      || !Array.isArray(complete.missingInformation)
+      || !complete.missingInformation.every((item) => typeof item === 'string')) {
+      return false;
+    }
+    for (const key of ['ingredients', 'instructions', 'tips', 'cautions', 'timing'] as const) {
+      if (!Array.isArray(complete[key])
+        || !complete[key].every((item) => typeof item.text === 'string' && typeof item.evidence === 'string')) {
+        return false;
+      }
+    }
   }
-  for (const key of ['ingredients', 'instructions', 'tips', 'cautions', 'timing'] as const) {
-    if (!Array.isArray(complete[key])
-      || !complete[key].every((item) => typeof item.text === 'string' && typeof item.evidence === 'string')) {
+  if (answer.sourceDocument !== undefined) {
+    const document = answer.sourceDocument;
+    if (!document
+      || typeof document !== 'object'
+      || typeof document.title !== 'string'
+      || typeof document.content !== 'string'
+      || typeof document.truncated !== 'boolean'
+      || (document.limitation !== null && typeof document.limitation !== 'string')) {
       return false;
     }
   }

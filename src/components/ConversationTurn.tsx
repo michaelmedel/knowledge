@@ -6,9 +6,10 @@ import { VerifiedReply } from './VerifiedReply';
 type Props = {
   message: ChatMessage;
   onRetry?: (query: string, messageId: string) => void;
+  onMore?: (query: string) => void;
 };
 
-export function ConversationTurn({ message, onRetry }: Props) {
+export function ConversationTurn({ message, onRetry, onMore }: Props) {
   if (message.role === 'user') {
     return (
       <View style={styles.userRow}>
@@ -28,7 +29,7 @@ export function ConversationTurn({ message, onRetry }: Props) {
         </View>
       ) : null}
       {message.state !== 'loading' && message.expertAnswer ? (
-        <VerifiedReply answer={message.expertAnswer} />
+        <VerifiedReply answer={message.expertAnswer} onMore={onMore} />
       ) : null}
       {message.state !== 'loading' && !message.expertAnswer && message.text ? (
         <Text style={[styles.assistantText, message.state === 'error' && styles.errorText]}>

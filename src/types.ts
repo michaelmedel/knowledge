@@ -41,6 +41,12 @@ export type ExpertAnswer = {
     timing: Array<{ text: string; evidence: string }>;
     missingInformation: string[];
   };
+  sourceDocument?: {
+    title: string;
+    content: string;
+    truncated: boolean;
+    limitation: string | null;
+  };
   source: {
     title: string;
     publisher: string;

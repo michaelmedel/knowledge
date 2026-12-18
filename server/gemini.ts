@@ -236,6 +236,8 @@ function makeExpertAnswer(
     return null;
   }
 
+  const documentContent = candidate.rawContent.slice(0, 50_000);
+  const documentTruncated = candidate.rawContent.length > documentContent.length;
   let completeAnswer: ExpertAnswer['completeAnswer'];
   const complete = selection.complete_answer;
   if (complete && selection.answer_format) {
@@ -284,6 +286,14 @@ function makeExpertAnswer(
     answer,
     answerType: selection.answer_type,
     completeAnswer,
+    sourceDocument: {
+      title: candidate.title,
+      content: documentContent,
+      truncated: documentTruncated,
+      limitation: documentTruncated
+        ? 'The extracted text is truncated because the available source is too long. The original link contains the complete accessible source.'
+        : null,
+    },
     source: {
       title: candidate.title,
       publisher: candidate.publisher,

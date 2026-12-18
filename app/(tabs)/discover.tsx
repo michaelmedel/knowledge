@@ -128,8 +128,13 @@ export default function ChatScreen() {
   }, [activeConversationId, completeSearch, conversations]);
 
   const renderMessage = useCallback((message: ChatMessage) => (
-    <ConversationTurn key={message.id} message={message} onRetry={retryMessage} />
-  ), [retryMessage]);
+    <ConversationTurn
+      key={message.id}
+      message={message}
+      onRetry={retryMessage}
+      onMore={(query) => void submit(query)}
+    />
+  ), [retryMessage, submit]);
 
   const closeMenu = () => setMenuOpen(false);
 
