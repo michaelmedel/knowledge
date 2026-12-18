@@ -65,7 +65,43 @@ export function VerifiedReply({ answer }: { answer: ExpertAnswer }) {
     </View>
   );
 
-  if (!complete) return reply;
+  if (!complete) {
+    const sourceDetailsOpenLabel = detailsOpen ? 'Hide source details' : 'View source details';
+    return (
+      <View>
+        {reply}
+        <Pressable
+          style={styles.disclosure}
+          onPress={() => setDetailsOpen((open) => !open)}
+          accessibilityRole="button"
+          accessibilityLabel={sourceDetailsOpenLabel}
+        >
+          <Text style={styles.disclosureText}>{sourceDetailsOpenLabel}</Text>
+          <View style={styles.disclosureIcon}>
+            <Ionicons name={detailsOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.accent} />
+          </View>
+        </Pressable>
+        {detailsOpen ? (
+          <View style={styles.details}>
+            <View style={styles.detailSection}>
+              <Text style={styles.detailTitle}>Source</Text>
+              <Text style={styles.detailItem}>{answer.source.title}</Text>
+            </View>
+            <View style={styles.detailSection}>
+              <Text style={styles.detailTitle}>Publisher</Text>
+              <Text style={styles.detailItem}>{answer.source.publisher}</Text>
+            </View>
+            {date ? (
+              <View style={styles.detailSection}>
+                <Text style={styles.detailTitle}>Publication</Text>
+                <Text style={styles.detailItem}>{date}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    );
+  }
 
   const sections = [
     { title: 'Ingredients', items: complete.ingredients },
