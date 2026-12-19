@@ -108,11 +108,18 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
       return;
     }
 
+    const action = 'action' in body && (
+      body.action === 'more_info'
+      || body.action === 'perspectives'
+      || body.action === 'additional_sources'
+    ) ? body.action : undefined;
     const result = await searchTavily(
       query,
       process.env.TAVILY_API_KEY,
       process.env.GEMINI_API_KEY,
       context,
+      undefined,
+      action,
     );
     sendJson(response, 200, result);
   } catch (error) {
@@ -136,7 +143,7 @@ async function handleRequest(request: IncomingMessage, response: ServerResponse)
   }
 }
 
-function isSearchRequest(value: unknown): value is { query: string; context?: string } {
+function isSearchRequest(value: unknown): value is { query: string; context?: string; action?: string } {
   return typeof value === 'object'
     && value !== null
     && !Array.isArray(value)

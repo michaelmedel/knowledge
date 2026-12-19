@@ -1,12 +1,13 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChatMessage } from '../types';
+import type { ResearchAction } from '../types';
 import { colors, spacing, typography } from '../theme';
 import { VerifiedReply } from './VerifiedReply';
 
 type Props = {
   message: ChatMessage;
   onRetry?: (query: string, messageId: string) => void;
-  onMore?: (query: string) => void;
+  onMore?: (query: string, action?: ResearchAction) => void;
 };
 
 export function ConversationTurn({ message, onRetry, onMore }: Props) {
@@ -52,15 +53,16 @@ export function ConversationTurn({ message, onRetry, onMore }: Props) {
 const styles = StyleSheet.create({
   userRow: {
     alignSelf: 'flex-end',
-    maxWidth: '90%',
-    marginVertical: spacing.md,
+    maxWidth: '88%',
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: 18,
   },
   userText: { ...typography.body, color: colors.text },
-  assistantRow: { width: '100%', marginVertical: spacing.md },
+  assistantRow: { width: '100%', marginTop: spacing.sm, marginBottom: spacing.lg },
   assistantText: { ...typography.body, color: colors.text },
   errorText: { color: colors.muted },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: spacing.sm },

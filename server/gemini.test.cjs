@@ -24,6 +24,7 @@ function paraphraseSelection(overrides = {}) {
       'Start chicken bones in cold water and bring the pot slowly to a gentle simmer.',
       'Keep the broth below a rolling boil to preserve a clear texture.',
     ],
+    source_is_sufficient: true,
     ...overrides,
   };
 }
@@ -127,4 +128,13 @@ test('includes complete practical details only when each detail is evidenced by 
   assert.equal(valid.completeAnswer.instructions[0].evidence.length > 0, true);
   assert.deepEqual(valid.completeAnswer.missingInformation, ['Exact cooking time', 'Temperature']);
   assert.equal(unsupported.completeAnswer, undefined);
+});
+
+test('rejects an otherwise valid selection when the source is marked insufficient', () => {
+  const insufficient = verifyExpertSelection(
+    paraphraseSelection({ source_is_sufficient: false }),
+    candidate,
+  );
+
+  assert.equal(insufficient, null);
 });

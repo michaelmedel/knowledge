@@ -1,4 +1,4 @@
-import type { ExpertAnswer, SearchResponse } from '../src/types';
+import type { ExpertAnswer, ResearchAction, SearchResponse } from '../src/types';
 import {
   evaluateExpertSources,
   type ExpertSourceCandidate,
@@ -307,8 +307,8 @@ async function extractCandidates(
     api_key: apiKey,
     urls: extractCandidates.map(({ url }) => url),
     query: `${effectiveQuestion} named author professional experience first-hand practical advice relevant source passages`,
-    chunks_per_source: 5,
-    extract_depth: 'basic',
+    chunks_per_source: 10,
+    extract_depth: 'advanced',
     format: 'text',
     include_published_date: true,
   });
@@ -365,9 +365,17 @@ async function performSearch(
   geminiApiKey: string,
   context: string | undefined,
   evaluate: ExpertSourceEvaluator,
+  action?: ResearchAction,
 ): Promise<SearchResponse> {
   const effectiveQuestion = getEffectiveQuestion(query, context);
-  const retrievalQuery = `${effectiveQuestion} experienced professional practitioner expert practical guidance instructional material advice interview article`;
+  const actionTerms = action === 'perspectives'
+    ? 'first-hand experience personal account disagreement perspective review discussion interview'
+    : action === 'additional_sources'
+      ? 'independent original source official documentation research evidence interview'
+      : action === 'more_info'
+        ? 'full original contribution practical details prerequisites examples caveats'
+        : 'experienced professional practitioner expert practical guidance instructional material advice interview article';
+  const retrievalQuery = `${effectiveQuestion} ${actionTerms}`;
   const searchPayload = await postTavily('search', {
     api_key: tavilyApiKey,
     query: retrievalQuery,
@@ -399,7 +407,10 @@ async function performSearch(
   }
 
   const response = makeResponse(query, answer);
-  if (answer) rememberQuery(normalizeQuery(effectiveQuestion), documents, response);
+  if (answer) {
+    const cacheKey = normalizeQuery(`${effectiveQuestion}${action ? ` ${action}` : ''}`);
+    rememberQuery(cacheKey, documents, response);
+  }
   return response;
 }
 
@@ -409,8 +420,9 @@ export async function searchTavily(
   geminiApiKey: string,
   context?: string,
   evaluate: ExpertSourceEvaluator = evaluateExpertSources,
+  action?: ResearchAction,
 ): Promise<SearchResponse> {
-  const key = normalizeQuery(getEffectiveQuestion(query, context));
+  const key = normalizeQuery(`${getEffectiveQuestion(query, context)}${action ? ` ${action}` : ''}`);
   const cached = getCachedQuery(key);
   if (cached) return { ...cached.response, query };
 
@@ -435,7 +447,7 @@ export async function searchTavily(
     return response;
   }
 
-  const pending = performSearch(query, tavilyApiKey, geminiApiKey, context, evaluate);
+  const pending = performSearch(query, tavilyApiKey, geminiApiKey, context, evaluate, action);
   inFlightSearches.set(key, pending);
   try {
     return await pending;

@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { ExpertAnswer, SearchResponse } from '../types';
+import { ExpertAnswer, ResearchAction, SearchResponse } from '../types';
 
 const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL
   ?? (process.env.NODE_ENV === 'development' ? 'http://localhost:3001' : '');
@@ -80,7 +80,12 @@ export async function warmSearchService(): Promise<void> {
   }
 }
 
-export async function searchSources(query: string, signal?: AbortSignal, context?: string): Promise<SearchResponse> {
+export async function searchSources(
+  query: string,
+  signal?: AbortSignal,
+  context?: string,
+  action?: ResearchAction,
+): Promise<SearchResponse> {
   const normalizedQuery = query.trim();
   if (normalizedQuery.length < 3) {
     throw new SearchApiError('Enter at least 3 characters to search.');
@@ -94,7 +99,7 @@ export async function searchSources(query: string, signal?: AbortSignal, context
     response = await fetch(`${API_BASE_URL}/api/search`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: normalizedQuery, context }),
+      body: JSON.stringify({ query: normalizedQuery, context, action }),
       signal,
     });
   } catch (error) {

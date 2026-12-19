@@ -2,10 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useKnowledge } from '../store';
-import { ExpertAnswer } from '../types';
-import { colors, spacing } from '../theme';
+import { ExpertAnswer, ResearchAction } from '../types';
+import { colors, spacing, typography } from '../theme';
 
 function formatPublishedDate(value: string) {
   const date = new Date(value);
@@ -14,25 +14,80 @@ function formatPublishedDate(value: string) {
     : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+function ResearchActionsSheet({
+  visible,
+  onClose,
+  onSelect,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSelect: (query: string, action: ResearchAction) => void;
+}) {
+  const actions: { title: string; detail: string; action: ResearchAction; query: string }[] = [
+    {
+      title: 'More detail',
+      detail: 'Expand on the same answer with relevant examples and caveats.',
+      action: 'more_info',
+      query: 'Provide more substantive detail about this answer, including relevant context, examples, caveats, and steps that remain useful.',
+    },
+    {
+      title: 'Other perspectives',
+      detail: 'Find genuinely different people and viewpoints.',
+      action: 'perspectives',
+      query: 'Find independent, identifiable people with genuinely different experiences or perspectives on the original question.',
+    },
+    {
+      title: 'Additional sources',
+      detail: 'Find sources that independently fill useful gaps.',
+      action: 'additional_sources',
+      query: 'Find independent sources that add meaningful, verifiable information beyond the existing answer without repeating it.',
+    },
+  ];
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={styles.sheetBackdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close research actions" />
+        <View style={styles.actionsSheet}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.actionsSheetTitle}>Continue researching</Text>
+          {actions.map((item) => (
+            <Pressable
+              key={item.action}
+              style={styles.actionItem}
+              onPress={() => {
+                Haptics.selectionAsync();
+                onClose();
+                onSelect(item.query, item.action);
+              }}
+              accessibilityRole="button"
+            >
+              <View style={styles.actionCopy}>
+                <Text style={styles.actionTitle}>{item.title}</Text>
+                <Text style={styles.actionDetail}>{item.detail}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export function VerifiedReply({
   answer,
   onMore,
 }: {
   answer: ExpertAnswer;
-  onMore?: (query: string) => void;
+  onMore?: (query: string, action?: ResearchAction) => void;
 }) {
   const { isSaved, toggleSaved } = useKnowledge();
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [documentOpen, setDocumentOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const saved = isSaved(answer.id);
   const date = answer.source.publishedDate ? formatPublishedDate(answer.source.publishedDate) : null;
   const attribution = `${answer.person}, ${answer.profession}`;
-  const paraphrase = answer.answer.replace(/[.!?]+$/, '');
-  const sourceLabel = `Original source${date ? ` · ${date}` : ''}`;
   const complete = answer.completeAnswer;
-  const disclosureLabel = complete?.format === 'recipe'
-    ? (detailsOpen ? 'Hide full recipe' : 'View full recipe')
-    : (detailsOpen ? 'Hide complete answer' : 'View complete answer');
 
   const toggleSourceSaved = () => {
     Haptics.selectionAsync();
@@ -45,280 +100,145 @@ export function VerifiedReply({
     });
   };
 
-  const reply = (
-    <View style={styles.replyRow}>
-      <Text style={styles.reply}>
-        {answer.answerType === 'quotation'
-          ? `“${answer.answer}” — ${attribution}. `
-          : `${attribution} explains that ${paraphrase}. `}
-        <Text
-          style={styles.sourceLink}
-          onPress={() => void WebBrowser.openBrowserAsync(answer.source.url)}
-          accessibilityRole="link"
-          accessibilityLabel="Open original source"
-        >
-          {sourceLabel}
-        </Text>
-      </Text>
-      <Pressable
-        style={styles.saveButton}
-        onPress={toggleSourceSaved}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={saved ? 'Remove saved source' : 'Save source'}
-      >
-        <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={17} color={saved ? colors.accent : colors.muted} />
-      </Pressable>
-    </View>
-  );
-
-  if (!complete) {
-    const sourceDetailsOpenLabel = detailsOpen ? 'Hide source details' : 'View source details';
-    return (
-      <View>
-        {reply}
-        <View style={styles.actionsRow}>
-          {onMore ? (
-            <Pressable
-              style={styles.moreButton}
-              onPress={() => {
-                Haptics.selectionAsync();
-                onMore('Tell me more about this expert’s actual guidance and the missing practical details.');
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Tell me more"
-            >
-              <Text style={styles.moreText}>MORE</Text>
-              <Ionicons name="ellipsis-horizontal" size={16} color={colors.accent} />
-            </Pressable>
-          ) : null}
-          {answer.sourceDocument ? (
-            <Pressable
-              style={styles.readButton}
-              onPress={() => setDocumentOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Read available source text"
-            >
-              <Text style={styles.readText}>Read source</Text>
-            </Pressable>
-          ) : null}
-        </View>
-        <Pressable
-          style={styles.disclosure}
-          onPress={() => setDetailsOpen((open) => !open)}
-          accessibilityRole="button"
-          accessibilityLabel={sourceDetailsOpenLabel}
-        >
-          <Text style={styles.disclosureText}>{sourceDetailsOpenLabel}</Text>
-          <View style={styles.disclosureIcon}>
-            <Ionicons name={detailsOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.accent} />
-          </View>
-        </Pressable>
-        {detailsOpen ? (
-          <View style={styles.details}>
-            <View style={styles.detailSection}>
-              <Text style={styles.detailTitle}>Source</Text>
-              <Text style={styles.detailItem}>{answer.source.title}</Text>
-            </View>
-            <View style={styles.detailSection}>
-              <Text style={styles.detailTitle}>Publisher</Text>
-              <Text style={styles.detailItem}>{answer.source.publisher}</Text>
-            </View>
-            {date ? (
-              <View style={styles.detailSection}>
-                <Text style={styles.detailTitle}>Publication</Text>
-                <Text style={styles.detailItem}>{date}</Text>
-              </View>
-            ) : null}
-            {answer.sourceDocument ? (
-              <Modal
-                visible={documentOpen}
-                animationType="slide"
-                transparent
-                onRequestClose={() => setDocumentOpen(false)}
-              >
-                <View style={styles.sheetBackdrop}>
-                  <Pressable style={StyleSheet.absoluteFill} onPress={() => setDocumentOpen(false)} accessibilityLabel="Close source document" />
-                  <View style={styles.sheet}>
-                    <View style={styles.sheetHandle} />
-                    <View style={styles.sheetHeader}>
-                      <Text style={styles.sheetTitle} numberOfLines={2}>{answer.sourceDocument.title}</Text>
-                      <Pressable onPress={() => setDocumentOpen(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
-                        <Ionicons name="close" size={22} color={colors.muted} />
-                      </Pressable>
-                    </View>
-                    {answer.sourceDocument.limitation ? (
-                      <Text style={styles.extractionNotice}>{answer.sourceDocument.limitation}</Text>
-                    ) : null}
-                    <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent}>
-                      <Text selectable style={styles.sourceText}>{answer.sourceDocument.content}</Text>
-                    </ScrollView>
-                  </View>
-                </View>
-              </Modal>
-            ) : null}
-          </View>
-        ) : null}
-        {answer.sourceDocument ? (
-          <Modal
-            visible={documentOpen}
-            animationType="slide"
-            transparent
-            onRequestClose={() => setDocumentOpen(false)}
-          >
-            <View style={styles.sheetBackdrop}>
-              <Pressable style={StyleSheet.absoluteFill} onPress={() => setDocumentOpen(false)} accessibilityLabel="Close source document" />
-              <View style={styles.sheet}>
-                <View style={styles.sheetHandle} />
-                <View style={styles.sheetHeader}>
-                  <Text style={styles.sheetTitle} numberOfLines={2}>{answer.sourceDocument.title}</Text>
-                  <Pressable onPress={() => setDocumentOpen(false)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
-                    <Ionicons name="close" size={22} color={colors.muted} />
-                  </Pressable>
-                </View>
-                {answer.sourceDocument.limitation ? (
-                  <Text style={styles.extractionNotice}>{answer.sourceDocument.limitation}</Text>
-                ) : null}
-                <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetContent}>
-                  <Text selectable style={styles.sourceText}>{answer.sourceDocument.content}</Text>
-                </ScrollView>
-              </View>
-            </View>
-          </Modal>
-        ) : null}
-      </View>
-    );
-  }
-
-  const sections = [
-    { title: 'Ingredients', items: complete.ingredients },
+  const sections = complete ? [
+    { title: 'Ingredients or materials', items: complete.ingredients },
     { title: 'How to do it', items: complete.instructions },
-    { title: 'Timing', items: complete.timing },
+    { title: 'Timing and measurements', items: complete.timing },
     { title: 'Tips', items: complete.tips },
     { title: 'Cautions', items: complete.cautions },
-  ].filter((section) => section.items.length > 0);
+  ].filter((section) => section.items.length > 0) : [];
 
   return (
     <View>
-      {reply}
-      <View style={styles.actionsRow}>
-        {onMore ? (
+      <View style={styles.answerHeading}>
+        <Text style={styles.attribution}>{attribution}</Text>
+        <Pressable
+          style={styles.saveButton}
+          onPress={toggleSourceSaved}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={saved ? 'Remove saved source' : 'Save source'}
+        >
+          <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={saved ? colors.accent : colors.muted} />
+        </Pressable>
+      </View>
+
+      <Text selectable style={styles.reply}>
+        {answer.answerType === 'quotation' ? `“${answer.answer}”` : answer.answer}
+      </Text>
+
+      {sections.map((section) => (
+        <View key={section.title} style={styles.detailSection}>
+          <Text style={styles.detailTitle}>{section.title}</Text>
+          {section.items.map((item, index) => (
+            <Text key={`${section.title}-${index}`} selectable style={styles.detailItem}>
+              {item.text}
+            </Text>
+          ))}
+        </View>
+      ))}
+
+      {complete && complete.missingInformation.length > 0 ? (
+        <View style={styles.detailSection}>
+          <Text style={styles.detailTitle}>Not provided by this source</Text>
+          {complete.missingInformation.map((item, index) => (
+            <Text key={`missing-${index}`} style={styles.detailItem}>{item}</Text>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={styles.sourceSection}>
+        <Text style={styles.sourceTitle} numberOfLines={2}>{answer.source.title}</Text>
+        <Text style={styles.sourceMeta}>
+          {answer.source.publisher}{date ? ` · ${date}` : ''}
+        </Text>
+        <Pressable
+          style={styles.originalLink}
+          onPress={() => void WebBrowser.openBrowserAsync(answer.source.url)}
+          accessibilityRole="link"
+          accessibilityLabel="Read original source"
+        >
+          <Text style={styles.originalLinkText}>Read original source</Text>
+          <Ionicons name="open-outline" size={14} color={colors.accent} />
+        </Pressable>
+      </View>
+
+      {onMore ? (
+        <View style={styles.actionsRow}>
           <Pressable
             style={styles.moreButton}
             onPress={() => {
               Haptics.selectionAsync();
-              onMore('Tell me more about this expert’s actual guidance and cover important missing details.');
+              setActionsOpen(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="Tell me more"
+            accessibilityLabel="More research options"
           >
-            <Text style={styles.moreText}>MORE</Text>
-            <Ionicons name="ellipsis-horizontal" size={16} color={colors.accent} />
+            <Text style={styles.moreText}>More</Text>
+            <Ionicons name="chevron-down" size={15} color={colors.accent} />
           </Pressable>
-        ) : null}
-        {answer.sourceDocument ? (
-          <Pressable
-            style={styles.readButton}
-            onPress={() => setDocumentOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Read available source text"
-          >
-            <Text style={styles.readText}>Read source</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      {sections.length > 0 || complete.missingInformation.length > 0 ? (
-        <Pressable
-          style={styles.disclosure}
-          onPress={() => setDetailsOpen((open) => !open)}
-          accessibilityRole="button"
-          accessibilityLabel={disclosureLabel}
-        >
-          <Text style={styles.disclosureText}>{disclosureLabel}</Text>
-          <View style={styles.disclosureIcon}>
-            <Ionicons name={detailsOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.accent} />
-          </View>
-        </Pressable>
-      ) : null}
-      {detailsOpen ? (
-        <View style={styles.details}>
-          {sections.map((section) => (
-            <View key={section.title} style={styles.detailSection}>
-              <Text style={styles.detailTitle}>{section.title}</Text>
-              {section.items.map((item, index) => (
-                <Text key={`${section.title}-${index}`} style={styles.detailItem}>• {item.text}</Text>
-              ))}
-            </View>
-          ))}
-          {complete.missingInformation.length > 0 ? (
-            <View style={styles.detailSection}>
-              <Text style={styles.detailTitle}>Not provided by this source</Text>
-              {complete.missingInformation.map((item, index) => (
-                <Text key={`missing-${index}`} style={styles.detailItem}>• {item}</Text>
-              ))}
-            </View>
-          ) : null}
         </View>
+      ) : null}
+
+      {onMore ? (
+        <ResearchActionsSheet
+          visible={actionsOpen}
+          onClose={() => setActionsOpen(false)}
+          onSelect={(query, action) => onMore(query, action)}
+        />
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  replyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
-  reply: { flex: 1, color: colors.text, fontSize: 17, lineHeight: 28 },
-  sourceLink: { color: colors.accent },
-  saveButton: { padding: 4, marginTop: 3 },
-  disclosure: {
-    alignSelf: 'stretch',
-    minHeight: 44,
+  answerHeading: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    marginTop: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.accent,
-    borderRadius: 12,
-    backgroundColor: colors.accentSoft,
+    marginBottom: spacing.sm,
   },
-  disclosureText: { color: colors.accent, fontSize: 15, lineHeight: 21, fontWeight: '700' },
-  disclosureIcon: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.background },
-  actionsRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+  attribution: { ...typography.small, color: colors.accent, flex: 1 },
+  saveButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  reply: { ...typography.body, color: colors.text, marginBottom: spacing.md },
+  detailSection: { marginTop: spacing.sm, marginBottom: spacing.md },
+  detailTitle: { ...typography.section, color: colors.text, fontSize: 17, lineHeight: 22, marginBottom: spacing.sm },
+  detailItem: { ...typography.body, color: colors.text, marginBottom: spacing.sm },
+  sourceSection: {
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  sourceTitle: { ...typography.small, color: colors.text },
+  sourceMeta: { ...typography.small, color: colors.muted, marginTop: 3 },
+  originalLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  originalLinkText: { ...typography.small, color: colors.accent },
+  actionsRow: { marginTop: spacing.xs },
   moreButton: {
     minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: spacing.md,
-    borderRadius: 20,
-    backgroundColor: colors.accentSoft,
+    alignSelf: 'flex-start',
   },
-  moreText: { color: colors.accent, fontSize: 14, lineHeight: 20, fontWeight: '800', letterSpacing: 0.6 },
-  readButton: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
-  readText: { color: colors.muted, fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  details: { marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  detailSection: { marginBottom: spacing.sm },
-  detailTitle: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700', marginBottom: 4 },
-  detailItem: { color: colors.muted, fontSize: 14, lineHeight: 22 },
+  moreText: { ...typography.small, color: colors.accent },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.72)' },
-  sheet: {
-    maxHeight: '88%',
-    minHeight: '58%',
+  actionsSheet: {
+    minHeight: 330,
+    backgroundColor: colors.background,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: colors.background,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     paddingHorizontal: spacing.md,
+    paddingBottom: 44,
   },
   sheetHandle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: spacing.sm, marginBottom: spacing.sm },
-  sheetHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingBottom: spacing.sm },
-  sheetTitle: { flex: 1, color: colors.text, fontSize: 18, lineHeight: 24, fontWeight: '700' },
-  extractionNotice: { color: colors.amber, fontSize: 13, lineHeight: 18, marginBottom: spacing.sm },
-  sheetScroll: { flex: 1 },
-  sheetContent: { paddingBottom: 48 },
-  sourceText: { color: colors.text, fontSize: 16, lineHeight: 25 },
+  actionsSheetTitle: { color: colors.text, fontSize: 19, lineHeight: 24, fontWeight: '700', marginTop: spacing.sm, marginBottom: spacing.sm },
+  actionItem: { minHeight: 72, flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  actionCopy: { flex: 1, paddingRight: spacing.md },
+  actionTitle: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  actionDetail: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 2 },
 });

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -19,6 +19,7 @@ import { ConversationTurn } from '../../src/components/ConversationTurn';
 import { searchSources, warmSearchService } from '../../src/services/search';
 import { useKnowledge } from '../../src/store';
 import { ChatMessage } from '../../src/types';
+import type { ResearchAction } from '../../src/types';
 import { colors, spacing, typography } from '../../src/theme';
 
 export default function ChatScreen() {
@@ -40,9 +41,20 @@ export default function ChatScreen() {
   const handledRouteQuery = useRef<string | null>(null);
 
   const conversation = conversations.find((item) => item.id === activeConversationId);
-  const messages = conversation?.messages ?? [];
+  const messages = useMemo(() => conversation?.messages ?? [], [conversation?.messages]);
+  const messagesRef = useRef(messages);
 
-  const completeSearch = useCallback(async (query: string, conversationId: string, messageId: string, context?: string) => {
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const completeSearch = useCallback(async (
+    query: string,
+    conversationId: string,
+    messageId: string,
+    context?: string,
+    action?: ResearchAction,
+  ) => {
     updateAssistantMessage(conversationId, messageId, {
       text: 'Finding the most relevant expert…',
       state: 'loading',
@@ -60,7 +72,7 @@ export default function ChatScreen() {
     ];
 
     try {
-      const response = await searchSources(query, undefined, context);
+      const response = await searchSources(query, undefined, context, action);
       stages.forEach(clearTimeout);
       updateAssistantMessage(conversationId, messageId, {
         text: response.answer
@@ -79,7 +91,7 @@ export default function ChatScreen() {
     }
   }, [updateAssistantMessage]);
 
-  const submit = useCallback(async (value: string) => {
+  const submit = useCallback(async (value: string, action?: ResearchAction) => {
     const query = value.trim();
     if (query.length < 3) {
       setInputError('Enter at least 3 characters.');
@@ -89,7 +101,7 @@ export default function ChatScreen() {
     setInputError('');
     setDraft('');
     Keyboard.dismiss();
-    const context = conversation?.messages
+    const context = messagesRef.current
       .slice(-6)
       .map((message) => {
         if (message.role === 'user') return `User: ${message.text}`;
@@ -105,8 +117,8 @@ export default function ChatScreen() {
       .join('\n')
       .slice(-1_500);
     const { conversationId, assistantMessageId } = addQuestion(query, context);
-    await completeSearch(query, conversationId, assistantMessageId, context);
-  }, [addQuestion, completeSearch, conversation?.messages]);
+    await completeSearch(query, conversationId, assistantMessageId, context, action);
+  }, [addQuestion, completeSearch]);
 
   useEffect(() => {
     void warmSearchService();
@@ -127,14 +139,14 @@ export default function ChatScreen() {
     void completeSearch(query, activeConversationId, messageId, message?.context);
   }, [activeConversationId, completeSearch, conversations]);
 
-  const renderMessage = useCallback((message: ChatMessage) => (
+  const renderMessage = (message: ChatMessage) => (
     <ConversationTurn
       key={message.id}
       message={message}
       onRetry={retryMessage}
-      onMore={(query) => void submit(query)}
+      onMore={(query, action) => void submit(query, action)}
     />
-  ), [retryMessage, submit]);
+  );
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -272,7 +284,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: Platform.OS === 'ios' ? 22 : spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
@@ -280,13 +292,13 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   thread: { flex: 1, width: '100%' },
-  threadContent: { flexGrow: 1, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
+  threadContent: { flexGrow: 1, paddingHorizontal: Platform.OS === 'ios' ? 22 : spacing.md, paddingBottom: spacing.lg },
   conversationColumn: { width: '100%', maxWidth: 680, alignSelf: 'center', flexGrow: 1 },
   emptyThread: { justifyContent: 'center' },
   emptyState: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.xl },
   emptyTitle: { ...typography.section, color: colors.text, fontWeight: '500', textAlign: 'center' },
   emptyCopy: { ...typography.small, color: colors.muted, textAlign: 'center', marginTop: spacing.xs, maxWidth: 280 },
-  composerArea: { width: '100%', paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
+  composerArea: { width: '100%', paddingHorizontal: Platform.OS === 'ios' ? 14 : spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   composerColumn: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   inputError: { ...typography.small, color: colors.amber, marginHorizontal: spacing.sm, marginBottom: spacing.xs },
   composer: {

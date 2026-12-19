@@ -34,11 +34,11 @@ export type ExpertAnswer = {
   completeAnswer?: {
     format: 'recipe' | 'instructions' | 'explanation' | 'recommendation' | 'experience' | 'general';
     summary: string;
-    ingredients: Array<{ text: string; evidence: string }>;
-    instructions: Array<{ text: string; evidence: string }>;
-    tips: Array<{ text: string; evidence: string }>;
-    cautions: Array<{ text: string; evidence: string }>;
-    timing: Array<{ text: string; evidence: string }>;
+    ingredients: { text: string; evidence: string }[];
+    instructions: { text: string; evidence: string }[];
+    tips: { text: string; evidence: string }[];
+    cautions: { text: string; evidence: string }[];
+    timing: { text: string; evidence: string }[];
     missingInformation: string[];
   };
   sourceDocument?: {
@@ -60,6 +60,8 @@ export type SearchResponse = {
   provider: 'Tavily';
   answer: ExpertAnswer | null;
 };
+
+export type ResearchAction = 'more_info' | 'perspectives' | 'additional_sources';
 
 export type SavedItem = {
   id: string;

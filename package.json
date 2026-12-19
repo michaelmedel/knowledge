@@ -24,6 +24,8 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -35,7 +37,8 @@
     "build:server": "tsc --project tsconfig.server.json",
     "start:server": "node .server-build/server/index.js",
     "server": "npm run build:server && node --env-file-if-exists=.env .server-build/server/index.js",
-    "test:server": "npm run build:server && node --test server/*.test.cjs"
+    "test:server": "npm run build:server && node --test server/*.test.cjs",
+    "lint": "expo lint"
   },
   "private": true
 }

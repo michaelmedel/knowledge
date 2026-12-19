@@ -84,7 +84,7 @@ test('uses basic Tavily search, extracts original source text, and evaluates can
   assert.equal(calls[0].body.max_results, 8);
   assert.equal(calls[1].url, 'https://api.tavily.com/extract');
   assert.deepEqual(calls[1].body.urls, ['https://example.org/source-1']);
-  assert.equal(calls[1].body.extract_depth, 'basic');
+  assert.equal(calls[1].body.extract_depth, 'advanced');
   assert.equal(calls[1].body.format, 'text');
 });
 
