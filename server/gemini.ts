@@ -401,6 +401,7 @@ async function requestSelection(
             'Set source_is_sufficient to false if the supplied text is only a snippet or cannot substantively answer the question; do not treat short keyword matches as complete answers.',
             'Prefer the complete available original contribution and relevant surrounding reasoning, examples, qualifications, outcomes, and caveats.',
             'Select one best identifiable person, not necessarily a famous one. Use only evidence explicitly present in that candidate source text or its title.',
+            'If the source clearly identifies an author, use that exact person name. If the author is not established, use "Author not identified" and do not invent a name or credential.',
             'Return no selection if no candidate clearly establishes the person, relevant expertise, and a sufficiently complete answer.',
             'The expertise phrase must be copied verbatim from the source text. The identity evidence must include the person name.',
             'The answer must directly address the user’s actual question. It should include the complete relevant substance available in the source, while remaining readable and free of repetition.',

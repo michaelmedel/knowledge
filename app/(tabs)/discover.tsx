@@ -214,8 +214,8 @@ export default function ChatScreen() {
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 onSubmitEditing={() => void submit(draft)}
-                placeholder="Message..."
-                placeholderTextColor={colors.muted}
+                placeholder={messages.length > 0 ? 'Ask a follow-up question...' : 'Ask a question...'}
+                placeholderTextColor="#C1CBC4"
                 style={styles.input}
                 multiline
                 maxLength={500}
@@ -306,17 +306,19 @@ const styles = StyleSheet.create({
   composerColumn: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   inputError: { ...typography.small, color: colors.amber, marginHorizontal: spacing.sm, marginBottom: spacing.xs },
   composer: {
-    minHeight: 52,
+    minHeight: 56,
     maxHeight: 142,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
+    backgroundColor: '#151C18',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#526157',
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingLeft: spacing.md,
-    paddingRight: 6,
-    paddingVertical: 6,
+    paddingRight: 7,
+    paddingVertical: 7,
   },
-  composerFocused: { backgroundColor: colors.accentSoft },
+  composerFocused: { backgroundColor: '#19231D', borderColor: colors.accent },
   input: {
     ...typography.body,
     fontSize: 19,
@@ -331,8 +333,8 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     outlineWidth: 0,
   },
-  sendButton: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, borderRadius: 15, marginLeft: spacing.sm },
-  sendDisabled: { opacity: 0.35 },
+  sendButton: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent, borderRadius: 16, marginLeft: spacing.sm },
+  sendDisabled: { opacity: 0.5, backgroundColor: '#6F8977' },
   modalRoot: { flex: 1, backgroundColor: 'rgba(0,0,0,0.28)', alignItems: 'flex-end' },
   menu: {
     width: 220,

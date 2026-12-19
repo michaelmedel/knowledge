@@ -107,7 +107,8 @@ export function VerifiedReply({
   const [actionsOpen, setActionsOpen] = useState(false);
   const saved = isSaved(answer.id);
   const date = answer.source.publishedDate ? formatPublishedDate(answer.source.publishedDate) : null;
-  const attribution = `${answer.person}, ${answer.profession}`;
+  const authorName = answer.person;
+  const authorDescription = answer.profession;
   const complete = answer.completeAnswer;
   const answerParagraphs = splitAnswerParagraphs(
     answer.answerType === 'quotation' ? `“${answer.answer}”` : answer.answer,
@@ -135,7 +136,12 @@ export function VerifiedReply({
   return (
     <View>
       <View style={styles.answerHeading}>
-        <Text style={styles.attribution}>{attribution}</Text>
+        <View style={styles.authorBlock}>
+          <Text style={styles.authorName}>{authorName}</Text>
+          {authorDescription && authorDescription !== authorName ? (
+            <Text style={styles.authorDescription}>{authorDescription}</Text>
+          ) : null}
+        </View>
         <Pressable
           style={styles.saveButton}
           onPress={toggleSourceSaved}
@@ -235,7 +241,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.sm,
   },
-  attribution: { ...typography.small, color: colors.accent, flex: 1 },
+  authorBlock: { flex: 1, paddingRight: spacing.sm },
+  authorName: { color: colors.accent, fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
+  authorDescription: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 2 },
   saveButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -8 },
   answerText: { marginBottom: spacing.sm },
   reply: { ...typography.body, color: colors.text, marginBottom: spacing.md },
