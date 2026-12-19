@@ -14,6 +14,27 @@ function formatPublishedDate(value: string) {
     : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+function splitAnswerParagraphs(answer: string): string[] {
+  const normalized = answer.replace(/\r/g, '').trim();
+  const explicit = normalized.split(/\n{2,}|\n+/).map((part) => part.trim()).filter(Boolean);
+  if (explicit.length > 1) return explicit;
+
+  const sentences = normalized.match(/[^.!?]+(?:[.!?]+|$)/g)?.map((part) => part.trim()).filter(Boolean) ?? [normalized];
+  const paragraphs: string[] = [];
+  let current = '';
+  for (const sentence of sentences) {
+    const next = current ? `${current} ${sentence}` : sentence;
+    if (current && next.length > 180) {
+      paragraphs.push(current);
+      current = sentence;
+    } else {
+      current = next;
+    }
+  }
+  if (current) paragraphs.push(current);
+  return paragraphs;
+}
+
 function ResearchActionsSheet({
   visible,
   onClose,
@@ -88,6 +109,9 @@ export function VerifiedReply({
   const date = answer.source.publishedDate ? formatPublishedDate(answer.source.publishedDate) : null;
   const attribution = `${answer.person}, ${answer.profession}`;
   const complete = answer.completeAnswer;
+  const answerParagraphs = splitAnswerParagraphs(
+    answer.answerType === 'quotation' ? `“${answer.answer}”` : answer.answer,
+  );
 
   const toggleSourceSaved = () => {
     Haptics.selectionAsync();
@@ -123,17 +147,26 @@ export function VerifiedReply({
         </Pressable>
       </View>
 
-      <Text selectable style={styles.reply}>
-        {answer.answerType === 'quotation' ? `“${answer.answer}”` : answer.answer}
-      </Text>
+      <View style={styles.answerText}>
+        {answerParagraphs.map((paragraph, index) => (
+          <Text key={`answer-${index}`} selectable style={styles.reply}>
+            {paragraph}
+          </Text>
+        ))}
+      </View>
 
       {sections.map((section) => (
         <View key={section.title} style={styles.detailSection}>
           <Text style={styles.detailTitle}>{section.title}</Text>
           {section.items.map((item, index) => (
-            <Text key={`${section.title}-${index}`} selectable style={styles.detailItem}>
-              {item.text}
-            </Text>
+            <View key={`${section.title}-${index}`} style={styles.listRow}>
+              {section.title === 'How to do it' ? (
+                <Text style={styles.listMarker}>{index + 1}.</Text>
+              ) : (
+                <Text style={styles.bulletMarker}>•</Text>
+              )}
+              <Text selectable style={styles.detailItem}>{item.text}</Text>
+            </View>
           ))}
         </View>
       ))}
@@ -142,7 +175,10 @@ export function VerifiedReply({
         <View style={styles.detailSection}>
           <Text style={styles.detailTitle}>Not provided by this source</Text>
           {complete.missingInformation.map((item, index) => (
-            <Text key={`missing-${index}`} style={styles.detailItem}>{item}</Text>
+            <View key={`missing-${index}`} style={styles.listRow}>
+              <Text style={styles.bulletMarker}>•</Text>
+              <Text selectable style={styles.detailItem}>{item}</Text>
+            </View>
           ))}
         </View>
       ) : null}
@@ -200,19 +236,23 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   attribution: { ...typography.small, color: colors.accent, flex: 1 },
-  saveButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  saveButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -8 },
+  answerText: { marginBottom: spacing.sm },
   reply: { ...typography.body, color: colors.text, marginBottom: spacing.md },
-  detailSection: { marginTop: spacing.sm, marginBottom: spacing.md },
-  detailTitle: { ...typography.section, color: colors.text, fontSize: 17, lineHeight: 22, marginBottom: spacing.sm },
-  detailItem: { ...typography.body, color: colors.text, marginBottom: spacing.sm },
+  detailSection: { marginTop: spacing.md, marginBottom: spacing.md },
+  detailTitle: { ...typography.section, color: colors.text, marginBottom: spacing.sm },
+  listRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing.sm },
+  bulletMarker: { width: 20, color: colors.accent, fontSize: 17, lineHeight: 27 },
+  listMarker: { width: 32, color: colors.accent, fontSize: 17, lineHeight: 27, fontWeight: '700' },
+  detailItem: { ...typography.body, flex: 1, color: colors.text },
   sourceSection: {
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  sourceTitle: { ...typography.small, color: colors.text },
-  sourceMeta: { ...typography.small, color: colors.muted, marginTop: 3 },
+  sourceTitle: { ...typography.small, color: colors.text, fontSize: 16, lineHeight: 22 },
+  sourceMeta: { ...typography.small, color: colors.muted, marginTop: 4 },
   originalLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   originalLinkText: { ...typography.small, color: colors.accent },
   actionsRow: { marginTop: spacing.xs },

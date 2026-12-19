@@ -1,9 +1,9 @@
 export const colors = {
   background: '#070908',
   surface: '#0D120F',
-  text: '#E6ECE7',
-  muted: '#89958D',
-  subtle: '#58655D',
+  text: '#F0F4F1',
+  muted: '#A0ABA4',
+  subtle: '#748078',
   border: '#27312A',
   accent: '#A7E28F',
   accentSoft: '#142018',
@@ -22,10 +22,10 @@ export const spacing = {
 
 export const typography = {
   display: {
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '700' as const,
-    letterSpacing: -1.1,
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: '600' as const,
+    letterSpacing: -0.8,
   },
   title: {
     fontSize: 24,
@@ -34,19 +34,19 @@ export const typography = {
     letterSpacing: -0.5,
   },
   section: {
-    fontSize: 19,
-    lineHeight: 24,
+    fontSize: 21,
+    lineHeight: 27,
     fontWeight: '700' as const,
     letterSpacing: -0.3,
   },
   body: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 17,
+    lineHeight: 27,
     fontWeight: '400' as const,
   },
   small: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 15,
+    lineHeight: 21,
     fontWeight: '500' as const,
   },
 };

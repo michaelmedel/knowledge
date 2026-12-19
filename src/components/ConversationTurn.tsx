@@ -53,9 +53,9 @@ export function ConversationTurn({ message, onRetry, onMore }: Props) {
 const styles = StyleSheet.create({
   userRow: {
     alignSelf: 'flex-end',
-    maxWidth: '88%',
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
+    maxWidth: '90%',
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     backgroundColor: colors.surface,

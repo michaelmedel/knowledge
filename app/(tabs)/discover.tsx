@@ -183,7 +183,10 @@ export default function ChatScreen() {
         <ScrollView
           ref={scrollRef}
           style={styles.thread}
-          contentContainerStyle={[styles.threadContent, messages.length === 0 && styles.emptyThread]}
+          contentContainerStyle={[
+            styles.threadContent,
+            messages.length === 0 ? styles.emptyThread : styles.activeThread,
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
@@ -292,12 +295,13 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   iconButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   thread: { flex: 1, width: '100%' },
-  threadContent: { flexGrow: 1, paddingHorizontal: Platform.OS === 'ios' ? 22 : spacing.md, paddingBottom: spacing.lg },
+  threadContent: { paddingHorizontal: Platform.OS === 'ios' ? 22 : spacing.md, paddingBottom: 44 },
+  activeThread: { flexGrow: 0 },
   conversationColumn: { width: '100%', maxWidth: 680, alignSelf: 'center', flexGrow: 1 },
-  emptyThread: { justifyContent: 'center' },
-  emptyState: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.xl },
-  emptyTitle: { ...typography.section, color: colors.text, fontWeight: '500', textAlign: 'center' },
-  emptyCopy: { ...typography.small, color: colors.muted, textAlign: 'center', marginTop: spacing.xs, maxWidth: 280 },
+  emptyThread: { flexGrow: 1, justifyContent: 'center' },
+  emptyState: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingBottom: 28 },
+  emptyTitle: { ...typography.display, color: colors.text, textAlign: 'center' },
+  emptyCopy: { fontSize: 19, lineHeight: 27, color: colors.muted, textAlign: 'center', marginTop: spacing.sm, maxWidth: 320 },
   composerArea: { width: '100%', paddingHorizontal: Platform.OS === 'ios' ? 14 : spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   composerColumn: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   inputError: { ...typography.small, color: colors.amber, marginHorizontal: spacing.sm, marginBottom: spacing.xs },
@@ -315,6 +319,8 @@ const styles = StyleSheet.create({
   composerFocused: { backgroundColor: colors.accentSoft },
   input: {
     ...typography.body,
+    fontSize: 19,
+    lineHeight: 26,
     flex: 1,
     minHeight: 38,
     maxHeight: 124,
