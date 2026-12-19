@@ -307,7 +307,7 @@ async function extractCandidates(
     api_key: apiKey,
     urls: extractCandidates.map(({ url }) => url),
     query: `${effectiveQuestion} named author professional experience first-hand practical advice relevant source passages`,
-    chunks_per_source: 10,
+    chunks_per_source: 5,
     extract_depth: 'advanced',
     format: 'text',
     include_published_date: true,
