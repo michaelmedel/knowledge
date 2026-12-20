@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -6,6 +7,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useKnowledge } from '../store';
 import { ExpertAnswer, ResearchAction } from '../types';
 import { colors, spacing, typography } from '../theme';
+import { ExpertAvatar } from './ExpertAvatar';
+import { experts } from '../data';
 
 function formatPublishedDate(value: string) {
   const date = new Date(value);
@@ -109,6 +112,11 @@ export function VerifiedReply({
   const date = answer.source.publishedDate ? formatPublishedDate(answer.source.publishedDate) : null;
   const authorName = answer.person;
   const authorDescription = answer.profession;
+  const matchedExpert = experts.find((expert) =>
+    expert.name.toLocaleLowerCase() === authorName.toLocaleLowerCase(),
+  );
+  const creatorPortrait = answer.creatorPortraitUrl ?? matchedExpert?.avatar;
+  const workTitle = answer.workTitle ?? answer.source.title;
   const complete = answer.completeAnswer;
   const answerParagraphs = splitAnswerParagraphs(
     answer.answerType === 'quotation' ? `“${answer.answer}”` : answer.answer,
@@ -135,9 +143,35 @@ export function VerifiedReply({
 
   return (
     <View>
-      <View style={styles.answerHeading}>
-        <View style={styles.authorBlock}>
-          <Text style={styles.authorName}>{authorName}</Text>
+      <View style={styles.creatorHeader}>
+        {creatorPortrait ? (
+          <Pressable
+            disabled={!matchedExpert}
+            onPress={() => {
+              if (!matchedExpert) return;
+              Haptics.selectionAsync();
+              router.push({ pathname: '/expert/[id]', params: { id: matchedExpert.id } });
+            }}
+            accessibilityRole={matchedExpert ? 'button' : undefined}
+          >
+            <ExpertAvatar uri={creatorPortrait} size={64} />
+          </Pressable>
+        ) : (
+          <View style={styles.creatorFallback}>
+            <Ionicons name="person-outline" size={27} color={colors.accent} />
+          </View>
+        )}
+        <View style={styles.creatorIdentity}>
+          {matchedExpert ? (
+            <Pressable onPress={() => {
+              Haptics.selectionAsync();
+              router.push({ pathname: '/expert/[id]', params: { id: matchedExpert.id } });
+            }}>
+              <Text style={styles.authorName}>{authorName}</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.authorName}>{authorName}</Text>
+          )}
           {authorDescription && authorDescription !== authorName ? (
             <Text style={styles.authorDescription}>{authorDescription}</Text>
           ) : null}
@@ -151,6 +185,15 @@ export function VerifiedReply({
         >
           <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={saved ? colors.accent : colors.muted} />
         </Pressable>
+      </View>
+
+      <View style={styles.originalWork}>
+        <Text style={styles.originalWorkLabel}>ORIGINAL WORK</Text>
+        <Text style={styles.workTitle}>{workTitle}</Text>
+        <Text style={styles.workMeta}>{answer.source.publisher}{date ? ` · ${date}` : ''}</Text>
+        {answer.relevanceContext ? (
+          <Text style={styles.relevanceContext}>{answer.relevanceContext}</Text>
+        ) : null}
       </View>
 
       <View style={styles.answerText}>
@@ -234,16 +277,22 @@ export function VerifiedReply({
 }
 
 const styles = StyleSheet.create({
-  answerHeading: {
+  creatorHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
-  authorBlock: { flex: 1, paddingRight: spacing.sm },
+  creatorIdentity: { flex: 1, paddingTop: 4, paddingRight: spacing.sm },
+  creatorFallback: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.border },
   authorName: { color: colors.accent, fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.2 },
   authorDescription: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  originalWork: { paddingTop: spacing.sm, paddingBottom: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, marginBottom: spacing.md },
+  originalWorkLabel: { color: colors.accent, fontSize: 11, lineHeight: 16, fontWeight: '700', letterSpacing: 1.1, marginBottom: 5 },
+  workTitle: { ...typography.title, fontSize: 23, lineHeight: 29, color: colors.text },
+  workMeta: { ...typography.small, color: colors.muted, marginTop: 5 },
+  relevanceContext: { ...typography.small, color: colors.text, marginTop: spacing.sm },
   saveButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -8 },
   answerText: { marginBottom: spacing.sm },
   reply: { ...typography.body, color: colors.text, marginBottom: spacing.md },

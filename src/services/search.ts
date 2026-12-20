@@ -30,6 +30,11 @@ function isExpertAnswer(value: unknown): value is ExpertAnswer {
     return false;
   }
 
+  if (answer.workTitle !== undefined && typeof answer.workTitle !== 'string') return false;
+  if (answer.workType !== undefined && !['article','essay','book','interview','research','podcast','video','speech','publication'].includes(answer.workType)) return false;
+  if (answer.creatorPortraitUrl !== undefined && typeof answer.creatorPortraitUrl !== 'string') return false;
+  if (answer.relevanceContext !== undefined && typeof answer.relevanceContext !== 'string') return false;
+
   if (answer.completeAnswer !== undefined) {
     const complete = answer.completeAnswer;
     if (!complete || typeof complete !== 'object') return false;

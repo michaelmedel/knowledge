@@ -14,6 +14,7 @@ export function ConversationTurn({ message, onRetry, onMore }: Props) {
   if (message.role === 'user') {
     return (
       <View style={styles.userRow}>
+        <Text style={styles.userLabel}>DISCOVER</Text>
         <Text style={styles.userText}>{message.text}</Text>
       </View>
     );
@@ -52,16 +53,16 @@ export function ConversationTurn({ message, onRetry, onMore }: Props) {
 
 const styles = StyleSheet.create({
   userRow: {
-    alignSelf: 'flex-end',
-    maxWidth: '90%',
+    alignSelf: 'stretch',
+    maxWidth: '100%',
     marginTop: spacing.md,
     marginBottom: spacing.md,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
-  userText: { ...typography.body, color: colors.text },
+  userLabel: { color: colors.accent, fontSize: 11, lineHeight: 16, fontWeight: '700', letterSpacing: 1.1, marginBottom: 5 },
+  userText: { ...typography.title, fontSize: 24, lineHeight: 31, color: colors.text },
   assistantRow: { width: '100%', marginTop: spacing.sm, marginBottom: spacing.lg },
   assistantText: { ...typography.body, color: colors.text },
   errorText: { color: colors.muted },

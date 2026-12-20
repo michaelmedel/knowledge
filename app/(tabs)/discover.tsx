@@ -21,6 +21,8 @@ import { useKnowledge } from '../../src/store';
 import { ChatMessage } from '../../src/types';
 import type { ResearchAction } from '../../src/types';
 import { colors, spacing, typography } from '../../src/theme';
+import { experts, topics } from '../../src/data';
+import { ExpertAvatar } from '../../src/components/ExpertAvatar';
 
 export default function ChatScreen() {
   const { q } = useLocalSearchParams<{ q?: string | string[] }>();
@@ -194,8 +196,43 @@ export default function ChatScreen() {
           <View style={styles.conversationColumn}>
             {messages.length === 0 ? (
               <View style={styles.emptyState}>
-                <Text style={styles.emptyTitle}>What’s on your mind?</Text>
-                <Text style={styles.emptyCopy}>Ask a question to find guidance from people who know the subject.</Text>
+                <Text style={styles.emptyEyebrow}>CREATOR-FIRST DISCOVERY</Text>
+                <Text style={styles.emptyTitle}>Find what people have actually created.</Text>
+                <Text style={styles.emptyCopy}>Explore ideas from creators, researchers, writers, and experts worth reading.</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.topicRow}
+                >
+                  {topics.slice(0, 6).map((topic) => (
+                    <Pressable
+                      key={topic}
+                      style={styles.topicChip}
+                      onPress={() => {
+                        setDraft(topic);
+                        void submit(topic);
+                      }}
+                    >
+                      <Text style={styles.topicText}>{topic}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <View style={styles.featuredCreators}>
+                  <Text style={styles.featuredTitle}>Featured creators</Text>
+                  <View style={styles.creatorRow}>
+                    {experts.map((expert) => (
+                      <Pressable
+                        key={expert.id}
+                        style={styles.featuredCreator}
+                        onPress={() => router.push({ pathname: '/expert/[id]', params: { id: expert.id } })}
+                      >
+                        <ExpertAvatar uri={expert.avatar} size={52} />
+                        <Text style={styles.featuredName} numberOfLines={1}>{expert.name}</Text>
+                        <Text style={styles.featuredField} numberOfLines={1}>{expert.field}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
               </View>
             ) : messages.map(renderMessage)}
           </View>
@@ -299,9 +336,19 @@ const styles = StyleSheet.create({
   activeThread: { flexGrow: 0 },
   conversationColumn: { width: '100%', maxWidth: 680, alignSelf: 'center', flexGrow: 1 },
   emptyThread: { flexGrow: 1, justifyContent: 'center' },
-  emptyState: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingBottom: 28 },
-  emptyTitle: { ...typography.display, color: colors.text, textAlign: 'center' },
-  emptyCopy: { fontSize: 19, lineHeight: 27, color: colors.muted, textAlign: 'center', marginTop: spacing.sm, maxWidth: 320 },
+  emptyState: { alignItems: 'stretch', paddingHorizontal: spacing.sm, paddingBottom: 28 },
+  emptyEyebrow: { color: colors.accent, fontSize: 11, lineHeight: 16, fontWeight: '700', letterSpacing: 1.2, textAlign: 'center', marginBottom: spacing.sm },
+  emptyTitle: { ...typography.display, color: colors.text, textAlign: 'center', maxWidth: 420, alignSelf: 'center' },
+  emptyCopy: { fontSize: 19, lineHeight: 27, color: colors.muted, textAlign: 'center', marginTop: spacing.sm, maxWidth: 360, alignSelf: 'center' },
+  topicRow: { paddingTop: spacing.lg, paddingHorizontal: 2, gap: spacing.sm },
+  topicChip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  topicText: { ...typography.small, color: colors.text },
+  featuredCreators: { marginTop: spacing.xl, paddingTop: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  featuredTitle: { ...typography.section, fontSize: 17, lineHeight: 22, color: colors.text, marginBottom: spacing.md },
+  creatorRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+  featuredCreator: { width: '31%', alignItems: 'center' },
+  featuredName: { ...typography.small, color: colors.text, fontWeight: '600', marginTop: spacing.sm, textAlign: 'center', width: '100%' },
+  featuredField: { fontSize: 12, lineHeight: 17, color: colors.muted, marginTop: 2, textAlign: 'center', width: '100%' },
   composerArea: { width: '100%', paddingHorizontal: Platform.OS === 'ios' ? 14 : spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   composerColumn: { width: '100%', maxWidth: 680, alignSelf: 'center' },
   inputError: { ...typography.small, color: colors.amber, marginHorizontal: spacing.sm, marginBottom: spacing.xs },

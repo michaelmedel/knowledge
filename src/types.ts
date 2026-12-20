@@ -31,6 +31,10 @@ export type ExpertAnswer = {
   profession: string;
   answer: string;
   answerType: 'quotation' | 'paraphrase';
+  workTitle?: string;
+  workType?: 'article' | 'essay' | 'book' | 'interview' | 'research' | 'podcast' | 'video' | 'speech' | 'publication';
+  creatorPortraitUrl?: string;
+  relevanceContext?: string;
   completeAnswer?: {
     format: 'recipe' | 'instructions' | 'explanation' | 'recommendation' | 'experience' | 'general';
     summary: string;
