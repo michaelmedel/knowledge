@@ -110,7 +110,7 @@ function getEffectiveQuestion(query: string, context?: string): string {
     if (resolved.includes('Follow-up question:')) {
       return `About chicken stock or chicken broth: ${resolved}`;
     }
-    return 'How do I make a complete, practical chicken stock or chicken broth recipe with ingredients, quantities, steps, cooking time, temperature, storage, and tips?';
+    return 'How do I make chicken stock?';
   }
   return resolved;
 }
