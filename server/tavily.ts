@@ -105,7 +105,14 @@ function isVagueFollowUp(query: string): boolean {
 
 function getEffectiveQuestion(query: string, context?: string): string {
   const previous = getContextQuestions(context).reverse().find((question) => !isVagueFollowUp(question));
-  return previous && isVagueFollowUp(query) ? `${previous} Follow-up question: ${query}` : query;
+  const resolved = previous && isVagueFollowUp(query) ? `${previous} Follow-up question: ${query}` : query;
+  if (/chicken\s+(?:broth|stock)/i.test(resolved) && /(?:make|cook|great|recipe|homemade)/i.test(resolved)) {
+    if (resolved.includes('Follow-up question:')) {
+      return `About chicken stock or chicken broth: ${resolved}`;
+    }
+    return 'How do I make a complete, practical chicken stock or chicken broth recipe with ingredients, quantities, steps, cooking time, temperature, storage, and tips?';
+  }
+  return resolved;
 }
 
 function isQuoteCollection(result: TavilySearchResult, url: string): boolean {

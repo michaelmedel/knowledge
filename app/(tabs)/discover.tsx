@@ -79,7 +79,7 @@ export default function ChatScreen() {
       updateAssistantMessage(conversationId, messageId, {
         text: response.answer
           ? ''
-          : 'I couldn’t find a reliable expert source that answers this question. Try rephrasing it or asking about a specific part.',
+          : 'I couldn’t verify an original source that fully answers this question. Try a more specific detail, or submit it again to search for additional work.',
         state: 'complete',
         expertAnswer: response.answer ?? undefined,
       });
